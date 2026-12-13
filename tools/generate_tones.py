@@ -5,8 +5,8 @@ import os
 import struct
 import wave
 
-RATE = 11025
-SECONDS = 20
+RATE = 8000
+SECONDS = 6
 TOTAL = RATE * SECONDS
 OUT = os.path.join("app", "src", "main", "res", "raw")
 os.makedirs(OUT, exist_ok=True)
