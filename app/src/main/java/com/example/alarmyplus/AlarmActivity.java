@@ -1,5 +1,14 @@
 package com.example.alarmyplus;
 
+import android.app.*;
+import android.content.*;
+import android.graphics.Color;
+import android.hardware.*;
+import android.os.*;
+import android.view.*;
+import android.widget.*;
+import java.util.Random;
+
 public class AlarmActivity extends Activity implements android.hardware.SensorEventListener {
     LinearLayout root;android.hardware.SensorManager sm;android.hardware.Sensor accelerometer;Handler handler=new Handler();
     boolean mathDone=false,phraseDone=false,steadyDone=false,stable=false;long stableSince=0;int answer;int holdSeconds=5;TextView holdStatus;
