@@ -13,7 +13,7 @@ public class AlarmService extends Service {
         Intent a=new Intent(this,AlarmActivity.class);PendingIntent full=PendingIntent.getActivity(this,202,a,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
         Notification n=new Notification.Builder(this,"alarm_ring").setSmallIcon(android.R.drawable.ic_lock_idle_alarm).setContentTitle("הגיע הזמן לקום!").setContentText("השלימו את המשימות כדי לכבות את השעון").setCategory(Notification.CATEGORY_ALARM).setFullScreenIntent(full,true).setContentIntent(full).setOngoing(true).build();
         startForeground(7,n);
-        android.content.SharedPreferences p=getSharedPreferences(MainActivity.PREF,0);for(int i=0;i<6;i++)if(p.getBoolean("tone"+i,i==0))try{players[i]=new ToneGenerator(android.media.AudioManager.STREAM_ALARM,100);}catch(Exception ignored){}
+        android.content.SharedPreferences p=getSharedPreferences(MainActivity.PREF,0);for(int k=0;k<6;k++)if(p.getBoolean("tone"+k,k==0))try{players[k]=new ToneGenerator(android.media.AudioManager.STREAM_ALARM,100);}catch(Exception ignored){}
         h.post(loop);return START_STICKY;
     }
     @Override public void onDestroy(){h.removeCallbacks(loop);for(ToneGenerator t:players)if(t!=null)t.release();super.onDestroy();}
