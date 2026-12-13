@@ -1,5 +1,10 @@
 package com.example.alarmyplus;
 
+import android.app.*;
+import android.content.*;
+import android.media.*;
+import android.os.*;
+
 public class AlarmService extends Service {
     Handler h=new Handler();ToneGenerator[] players=new ToneGenerator[6];int[] tones={ToneGenerator.TONE_PROP_BEEP2,ToneGenerator.TONE_CDMA_ALERT_CALL_GUARD,ToneGenerator.TONE_SUP_RINGTONE,ToneGenerator.TONE_DTMF_5,ToneGenerator.TONE_DTMF_9,ToneGenerator.TONE_PROP_ACK};
     Runnable loop=new Runnable(){public void run(){for(int i=0;i<6;i++)if(players[i]!=null)players[i].startTone(tones[i],520);h.postDelayed(this,850);}};
