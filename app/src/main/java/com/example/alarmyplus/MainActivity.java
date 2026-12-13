@@ -44,12 +44,27 @@ public class MainActivity extends Activity {
     }
     void load(){android.content.SharedPreferences p=getSharedPreferences(PREF,0);math.setChecked(p.getBoolean("math",true));phrase.setChecked(p.getBoolean("phrase",true));steady.setChecked(p.getBoolean("steady",false));seconds.setProgress(p.getInt("seconds",5)-1);String[] keys={"tone0","tone1","tone2","tone3","tone4","tone5"};for(int i=0;i<6;i++)tones[i].setChecked(p.getBoolean(keys[i],i==0));}
     void schedule(){
+        if(!math.isChecked() && !phrase.isChecked() && !steady.isChecked()){
+            new AlertDialog.Builder(this).setTitle("צריך לבחור משימה").setMessage("בחר לפחות משימת כיבוי אחת כדי שהשעון לא יכבה מיד.").setPositiveButton("הבנתי",null).show();
+            return;
+        }
         android.content.SharedPreferences.Editor e=getSharedPreferences(PREF,0).edit();e.putBoolean("math",math.isChecked()).putBoolean("phrase",phrase.isChecked()).putBoolean("steady",steady.isChecked()).putInt("seconds",Math.max(1,seconds.getProgress()+1));
         String[] keys={"tone0","tone1","tone2","tone3","tone4","tone5"};boolean any=false;for(int i=0;i<6;i++){e.putBoolean(keys[i],tones[i].isChecked());any|=tones[i].isChecked();}if(!any){tones[0].setChecked(true);e.putBoolean("tone0",true);}e.apply();
         Calendar c=Calendar.getInstance();c.set(Calendar.HOUR_OF_DAY,time.getHour());c.set(Calendar.MINUTE,time.getMinute());c.set(Calendar.SECOND,0);if(c.getTimeInMillis()<=System.currentTimeMillis())c.add(Calendar.DAY_OF_YEAR,1);
         Intent i=new Intent(this,AlarmReceiver.class);PendingIntent pi=PendingIntent.getBroadcast(this,101,i,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
         AlarmManager am=(AlarmManager)getSystemService(ALARM_SERVICE);
-        try{if(Build.VERSION.SDK_INT>=31&&!am.canScheduleExactAlarms()) am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,c.getTimeInMillis(),pi); else am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,c.getTimeInMillis(),pi);}catch(Exception ex){am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,c.getTimeInMillis(),pi);}
+        if(Build.VERSION.SDK_INT>=31 && !am.canScheduleExactAlarms()){
+            new AlertDialog.Builder(this).setTitle("נדרשת הרשאה לשעון מדויק")
+                .setMessage("כדי שהשעון יצלצל בזמן גם כשהמכשיר במצב שינה, יש לאפשר התראות שעון מדויקות.")
+                .setNegativeButton("לא עכשיו",null)
+                .setPositiveButton("פתיחת הגדרות",(d,w)->{
+                    try{startActivity(new Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM));}
+                    catch(Exception ex){new AlertDialog.Builder(this).setMessage("אפשר להפעיל את ההרשאה בהגדרות האפליקציה.").setPositiveButton("אישור",null).show();}
+                }).show();
+            return;
+        }
+        try{if(Build.VERSION.SDK_INT>=31) am.setAlarmClock(new AlarmManager.AlarmClockInfo(c.getTimeInMillis(),pi),pi); else am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,c.getTimeInMillis(),pi);}
+        catch(SecurityException ex){new AlertDialog.Builder(this).setTitle("לא ניתן לשמור את השעון").setMessage("בדוק שהרשאת שעון מדויק מופעלת בהגדרות המכשיר.").setPositiveButton("אישור",null).show();return;}
         new AlertDialog.Builder(this).setTitle("השעון נשמר ✓").setMessage(String.format(Locale.getDefault(),"ההתראה נקבעה ל־%02d:%02d",c.get(Calendar.HOUR_OF_DAY),c.get(Calendar.MINUTE))).setPositiveButton("מעולה",null).show();
     }
 }
