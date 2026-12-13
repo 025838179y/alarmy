@@ -42,7 +42,7 @@ public class MainActivity extends Activity {
         scroll.addView(content);root.addView(scroll);setContentView(root);
         load();
     }
-    void load(){android.content.SharedPreferences p=getSharedPreferences(PREF,0);math.setChecked(p.getBoolean("math",true));phrase.setChecked(p.getBoolean("phrase",true));steady.setChecked(p.getBoolean("steady",false));seconds.setProgress(p.getInt("seconds",5)-1);String[] keys={"tone0","tone1","tone2","tone3","tone4","tone5"};for(int i=0;i<6;i++)tones[i].setChecked(p.getBoolean(keys[i],i==0));}
+    void load(){android.content.SharedPreferences p=getSharedPreferences(PREF,0);math.setChecked(p.getBoolean("math",false));phrase.setChecked(p.getBoolean("phrase",true));steady.setChecked(p.getBoolean("steady",true));seconds.setProgress(p.getInt("seconds",10)-1);String[] keys={"tone0","tone1","tone2","tone3","tone4","tone5"};for(int i=0;i<6;i++)tones[i].setChecked(p.getBoolean(keys[i],i==0));}
     void schedule(){
         if(!math.isChecked() && !phrase.isChecked() && !steady.isChecked()){
             new AlertDialog.Builder(this).setTitle("צריך לבחור משימה").setMessage("בחר לפחות משימת כיבוי אחת כדי שהשעון לא יכבה מיד.").setPositiveButton("הבנתי",null).show();
