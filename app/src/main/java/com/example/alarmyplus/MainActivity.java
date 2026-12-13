@@ -11,9 +11,9 @@ import java.util.*;
 public class MainActivity extends Activity {
     static final String PREF="alarm_settings";
     int bg=Color.rgb(245,247,251), ink=Color.rgb(26,36,58), accent=Color.rgb(76,92,220);
-    CheckBox math, phrase, steady;
+    CheckBox math, phrase, steady, shake;
     CheckBox[] tones;
-    SeekBar seconds;
+    SeekBar seconds, shakeCount;
     TimePicker time;
     TextView durationLabel;
     @Override public void onCreate(Bundle b){super.onCreate(b); getWindow().setStatusBarColor(bg);getWindow().setNavigationBarColor(bg);getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR); build(); if(Build.VERSION.SDK_INT>=33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED) requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},44);}
@@ -31,8 +31,8 @@ public class MainActivity extends Activity {
         LinearLayout alarm=card();alarm.addView(text("⏰  השעון הבא",19,ink));time=new TimePicker(this);time.setIs24HourView(true);alarm.addView(time);content.addView(alarm);
         LinearLayout tasks=card();tasks.addView(text("איך מכבים את השעון?",19,ink));
         tasks.addView(text("אפשר לשלב כמה משימות. כולן חייבות להסתיים.",13,Color.GRAY));
-        math=check("פתרון תרגיל חשבון");phrase=check("הקלדת המשפט: אני ער לגמרי");steady=check("החזקת המכשיר ישר");tasks.addView(math);tasks.addView(phrase);tasks.addView(steady);content.addView(tasks);
-        LinearLayout hold=card();hold.addView(text("משך ההחזקה",18,ink));durationLabel=text("10 שניות",14,Color.GRAY);hold.addView(durationLabel);seconds=new SeekBar(this);seconds.setMax(59);seconds.setProgress(9);seconds.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){public void onProgressChanged(SeekBar s,int v,boolean u){durationLabel.setText((Math.max(0,v)+1)+" שניות");}public void onStartTrackingTouch(SeekBar s){}public void onStopTrackingTouch(SeekBar s){}});hold.addView(seconds);content.addView(hold);
+        math=check("פתרון תרגיל חשבון");phrase=check("הקלדת המשפט: אני ער לגמרי");steady=check("החזקת המכשיר ישר");shake=check("ניעור המכשיר");tasks.addView(math);tasks.addView(phrase);tasks.addView(steady);tasks.addView(shake);content.addView(tasks);
+        LinearLayout hold=card();hold.addView(text("משך ההחזקה",18,ink));durationLabel=text("10 שניות",14,Color.GRAY);hold.addView(durationLabel);seconds=new SeekBar(this);seconds.setMax(59);seconds.setProgress(9);seconds.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){public void onProgressChanged(SeekBar s,int v,boolean u){durationLabel.setText((Math.max(0,v)+1)+" שניות");}public void onStartTrackingTouch(SeekBar s){}public void onStopTrackingTouch(SeekBar s){}});hold.addView(seconds);content.addView(hold);\n        LinearLayout shakeCard=card();shakeCard.addView(text("כמה פעמים לנער?",18,ink));TextView shakeLabel=text("10 ניעורים",14,Color.GRAY);shakeCard.addView(shakeLabel);shakeCount=new SeekBar(this);shakeCount.setMax(29);shakeCount.setProgress(9);shakeCount.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){public void onProgressChanged(SeekBar b,int v,boolean u){shakeLabel.setText((v+1)+" ניעורים");}public void onStartTrackingTouch(SeekBar b){}public void onStopTrackingTouch(SeekBar b){}});shakeCard.addView(shakeCount);content.addView(shakeCard);
         LinearLayout sound=card();sound.addView(text("בחרו צלילים",19,ink));sound.addView(text("אפשר להפעיל כמה צלילים יחד. כולם צלילים אלקטרוניים ללא קולות אנושיים.",13,Color.GRAY));
         String[] names={"צפצוף חד","אזעקה כפולה","פעימות מהירות","טון עולה","טון יורד","צפצוף מתחלף","צפצוף קצבי","צליל התראה חזק"};
         tones=new CheckBox[names.length];for(int i=0;i<names.length;i++){tones[i]=check("♫  "+names[i]);sound.addView(tones[i]);}content.addView(sound);
@@ -42,13 +42,13 @@ public class MainActivity extends Activity {
         scroll.addView(content);root.addView(scroll);setContentView(root);
         load();
     }
-    void load(){android.content.SharedPreferences p=getSharedPreferences(PREF,0);math.setChecked(p.getBoolean("math",false));phrase.setChecked(p.getBoolean("phrase",true));steady.setChecked(p.getBoolean("steady",true));seconds.setProgress(p.getInt("seconds",10)-1);durationLabel.setText((seconds.getProgress()+1)+" שניות");String[] keys={"tone0","tone1","tone2","tone3","tone4","tone5","tone6","tone7"};for(int i=0;i<8;i++)tones[i].setChecked(p.getBoolean(keys[i],i==0));}
+    void load(){android.content.SharedPreferences p=getSharedPreferences(PREF,0);math.setChecked(p.getBoolean("math",false));phrase.setChecked(p.getBoolean("phrase",true));steady.setChecked(p.getBoolean("steady",true));shake.setChecked(p.getBoolean("shake",false));shakeCount.setProgress(p.getInt("shakeCount",10)-1);seconds.setProgress(p.getInt("seconds",10)-1);durationLabel.setText((seconds.getProgress()+1)+" שניות");String[] keys={"tone0","tone1","tone2","tone3","tone4","tone5","tone6","tone7"};for(int i=0;i<8;i++)tones[i].setChecked(p.getBoolean(keys[i],i==0));}
     void schedule(){
-        if(!math.isChecked() && !phrase.isChecked() && !steady.isChecked()){
+        if(!math.isChecked() && !phrase.isChecked() && !steady.isChecked() && !shake.isChecked()){
             new AlertDialog.Builder(this).setTitle("צריך לבחור משימה").setMessage("בחר לפחות משימת כיבוי אחת כדי שהשעון לא יכבה מיד.").setPositiveButton("הבנתי",null).show();
             return;
         }
-        android.content.SharedPreferences.Editor e=getSharedPreferences(PREF,0).edit();e.putBoolean("math",math.isChecked()).putBoolean("phrase",phrase.isChecked()).putBoolean("steady",steady.isChecked()).putInt("seconds",Math.max(1,seconds.getProgress()+1));
+        android.content.SharedPreferences.Editor e=getSharedPreferences(PREF,0).edit();e.putBoolean("math",math.isChecked()).putBoolean("phrase",phrase.isChecked()).putBoolean("steady",steady.isChecked()).putBoolean("shake",shake.isChecked()).putInt("shakeCount",shakeCount.getProgress()+1).putInt("seconds",Math.max(1,seconds.getProgress()+1));
         String[] keys={"tone0","tone1","tone2","tone3","tone4","tone5","tone6","tone7"};boolean any=false;for(int i=0;i<8;i++){e.putBoolean(keys[i],tones[i].isChecked());any|=tones[i].isChecked();}if(!any){tones[0].setChecked(true);e.putBoolean("tone0",true);}e.apply();
         Calendar c=Calendar.getInstance();c.set(Calendar.HOUR_OF_DAY,time.getHour());c.set(Calendar.MINUTE,time.getMinute());c.set(Calendar.SECOND,0);c.set(Calendar.MILLISECOND,0);if(c.getTimeInMillis()<=System.currentTimeMillis())c.add(Calendar.DAY_OF_YEAR,1);getSharedPreferences(PREF,0).edit().putLong("alarmAt",c.getTimeInMillis()).apply();
         Intent i=new Intent(this,AlarmReceiver.class);PendingIntent pi=PendingIntent.getBroadcast(this,101,i,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
