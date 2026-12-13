@@ -59,7 +59,7 @@ for kind in range(8):
     path = os.path.join(OUT, f"alarm_{kind}.wav")
     with wave.open(path, "wb") as wav:
         wav.setnchannels(1)
-        wav.setsampwidth(2)
+        wav.setsampwidth(1)
         wav.setframerate(RATE)
         frames = bytearray()
         for i in range(TOTAL):
@@ -68,6 +68,6 @@ for kind in range(8):
             edge = min(1.0, (i % RATE) / (RATE * 0.008),
                        (RATE - (i % RATE)) / (RATE * 0.008))
             value = max(-1.0, min(1.0, sample(kind, t) * 0.48 * edge))
-            frames.extend(struct.pack("<h", int(value * 32767)))
+            frames.append(max(0, min(255, int(128 + value * 120))))
         wav.writeframes(frames)
     print(path, os.path.getsize(path))
