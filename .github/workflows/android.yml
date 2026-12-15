@@ -1,10 +1,12 @@
 name: Android APK
 on:
   push:
+    branches: [ main, 'feature/**' ]
+  pull_request:
     branches: [ main ]
   workflow_dispatch:
 concurrency:
-  group: alarmy-android-${{ github.ref }}
+  group: bedlock-android-${{ github.ref }}
   cancel-in-progress: true
 permissions:
   contents: read
@@ -29,14 +31,14 @@ jobs:
           echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
           yes | "$SDKMANAGER" --licenses
           "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0"
-      - name: Generate bundled offline alarm tones
+      - name: Generate bundled legacy tone assets
         run: python3 tools/generate_tones.py
       - name: Build debug APK
         run: gradle --no-daemon :app:assembleDebug
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: alarmy-plus-debug-apk
+          name: bedlock-ai-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
