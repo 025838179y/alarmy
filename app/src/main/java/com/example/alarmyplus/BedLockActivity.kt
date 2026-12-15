@@ -37,6 +37,7 @@ import androidx.core.content.ContextCompat
 class BedLockActivity : ComponentActivity() {
     private var cameraGranted by mutableStateOf(false)
     private var monitorStarted by mutableStateOf(false)
+    private var calibrationMessage by mutableStateOf("יש להפעיל ניטור ואז לכייל כשהמיטה ריקה.")
 
     private val permissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
@@ -93,6 +94,26 @@ class BedLockActivity : ComponentActivity() {
                         ) {
                             Text(if (cameraGranted) "הפעל ניטור מצלמה" else "אישור והפעלת מצלמה", fontWeight = FontWeight.Bold)
                         }
+                        Button(
+                            onClick = {
+                                val mean = CameraMonitorService.latestMeanLuma
+                                if (mean in 0..255) {
+                                    BedCalibrationStore.saveBaseline(this@BedLockActivity, mean)
+                                    calibrationMessage = "הכיול נשמר. ממוצע תאורה: $mean. זהו מדד שינוי תמונה בלבד."
+                                } else {
+                                    calibrationMessage = "עדיין אין דגימת מצלמה. הפעל ניטור והמתן רגע."
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth().height(52.dp),
+                            shape = RoundedCornerShape(16.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF303846))
+                        ) { Text("כייל מיטה ריקה עכשיו") }
+                        Text(calibrationMessage, color = Color(0xFFADB5C3), fontSize = 13.sp)
+                        Text(
+                            if (CameraMonitorService.sceneChanged) "זוהה שינוי בתמונה — לא ניתן להסיק מכך שאדם במיטה."
+                            else "לא זוהה שינוי תאורה משמעותי ביחס לכיול.",
+                            color = Color(0xFFFFC46B), fontSize = 13.sp
+                        )
                         Button(
                             onClick = {
                                 stopService(Intent(this@BedLockActivity, CameraMonitorService::class.java))
