@@ -2,6 +2,8 @@ name: Android APK
 on:
   push:
     branches: [ main, 'feature/**' ]
+  pull_request:
+    branches: [ main ]
   workflow_dispatch:
 concurrency:
   group: bedlock-android-${{ github.ref }}
