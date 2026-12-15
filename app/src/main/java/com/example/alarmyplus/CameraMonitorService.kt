@@ -72,12 +72,16 @@ class CameraMonitorService : LifecycleService() {
                             lastSampleAtMs = now
                             val plane = image.planes.firstOrNull()
                             if (plane != null) {
-                                val sample = LumaFrameSampler.sample(
+                                val sample = sampleLuma(
                                     plane.buffer, plane.rowStride, plane.pixelStride,
                                     image.width, image.height
                                 )
                                 latestLumaFrame = sample
+                                val mean = if (sample.isNotEmpty()) sample.sumOf { it.toInt() and 0xff } / sample.size else -1
+                                latestMeanLuma = mean
                                 lastLuma = sample.firstOrNull()?.toInt()?.and(0xff) ?: -1
+                                val baseline = BedCalibrationStore.baseline(this@CameraMonitorService)
+                                sceneChanged = baseline != null && mean >= 0 && kotlin.math.abs(mean - baseline) >= 18
                             }
                         }
                     } finally {
@@ -93,6 +97,28 @@ class CameraMonitorService : LifecycleService() {
                 stopSelf()
             }
         }, androidx.core.content.ContextCompat.getMainExecutor(this))
+    }
+
+    private fun sampleLuma(
+        source: java.nio.ByteBuffer,
+        rowStride: Int,
+        pixelStride: Int,
+        width: Int,
+        height: Int
+    ): ByteArray {
+        val outputWidth = 32
+        val outputHeight = 24
+        val output = ByteArray(outputWidth * outputHeight)
+        val buffer = source.duplicate()
+        for (y in 0 until outputHeight) {
+            for (x in 0 until outputWidth) {
+                val sourceX = x * width / outputWidth
+                val sourceY = y * height / outputHeight
+                val index = sourceY * rowStride + sourceX * pixelStride
+                output[y * outputWidth + x] = if (index in 0 until buffer.limit()) buffer.get(index) else 0
+            }
+        }
+        return output
     }
 
     private fun stopCamera() {
@@ -140,6 +166,10 @@ class CameraMonitorService : LifecycleService() {
         @Volatile var latestLumaFrame: ByteArray? = null
             private set
         @Volatile var lastLuma: Int = -1
+            private set
+        @Volatile var latestMeanLuma: Int = -1
+            private set
+        @Volatile var sceneChanged: Boolean = false
             private set
     }
 }
