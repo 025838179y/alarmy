@@ -1,23 +1,28 @@
 package com.example.alarmyplus
 
 import android.content.Context
+import android.util.Base64
 
-/** Stores only a numeric luminance baseline; no image is persisted. */
+/** Local-only calibration reference. Stores a tiny 32x24 luma sample, never a photo. */
 object BedCalibrationStore {
     private const val PREFS = "bedlock_calibration"
-    private const val KEY_BASELINE = "mean_luma"
+    private const val KEY_FRAME = "reference_luma"
 
-    fun saveBaseline(context: Context, value: Int) {
+    fun saveReferenceFrame(context: Context, frame: ByteArray) {
+        if (frame.size != 32 * 24) return
+        val encoded = Base64.encodeToString(frame, Base64.NO_WRAP)
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .edit().putInt(KEY_BASELINE, value.coerceIn(0, 255)).apply()
+            .edit().putString(KEY_FRAME, encoded).apply()
     }
 
-    fun baseline(context: Context): Int? {
-        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        return if (prefs.contains(KEY_BASELINE)) prefs.getInt(KEY_BASELINE, -1).takeIf { it in 0..255 } else null
+    fun referenceFrame(context: Context): ByteArray? {
+        val encoded = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getString(KEY_FRAME, null) ?: return null
+        return runCatching { Base64.decode(encoded, Base64.NO_WRAP) }
+            .getOrNull()?.takeIf { it.size == 32 * 24 }
     }
 
     fun clear(context: Context) {
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove(KEY_BASELINE).apply()
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove(KEY_FRAME).apply()
     }
 }
