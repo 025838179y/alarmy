@@ -80,8 +80,10 @@ class CameraMonitorService : LifecycleService() {
                                 val mean = if (sample.isNotEmpty()) sample.sumOf { it.toInt() and 0xff } / sample.size else -1
                                 latestMeanLuma = mean
                                 lastLuma = sample.firstOrNull()?.toInt()?.and(0xff) ?: -1
-                                val baseline = BedCalibrationStore.baseline(this@CameraMonitorService)
-                                sceneChanged = baseline != null && mean >= 0 && kotlin.math.abs(mean - baseline) >= 18
+                                val baseline = BedCalibrationStore.referenceFrame(this@CameraMonitorService)
+                                val comparison = compareFrames(baseline, sample)
+                                changedFraction = comparison
+                                sceneChanged = comparison != null && comparison >= CHANGE_FRACTION_THRESHOLD
                             }
                         }
                     } finally {
@@ -119,6 +121,17 @@ class CameraMonitorService : LifecycleService() {
             }
         }
         return output
+    }
+
+    private fun compareFrames(reference: ByteArray?, current: ByteArray): Float? {
+        if (reference == null || reference.size != current.size || current.isEmpty()) return null
+        var changed = 0
+        for (i in current.indices) {
+            val a = reference[i].toInt() and 0xff
+            val b = current[i].toInt() and 0xff
+            if (kotlin.math.abs(a - b) >= PIXEL_DELTA_THRESHOLD) changed++
+        }
+        return changed.toFloat() / current.size
     }
 
     private fun stopCamera() {
@@ -162,6 +175,11 @@ class CameraMonitorService : LifecycleService() {
         private const val CHANNEL_ID = "bedlock_camera"
         private const val NOTIFICATION_ID = 5101
         private const val SAMPLE_INTERVAL_MS = 1_500L
+        private const val PIXEL_DELTA_THRESHOLD = 24
+        private const val CHANGE_FRACTION_THRESHOLD = 0.12f
+
+        @Volatile var changedFraction: Float? = null
+            private set
 
         @Volatile var latestLumaFrame: ByteArray? = null
             private set
