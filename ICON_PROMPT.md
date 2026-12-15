@@ -1,0 +1,3 @@
+# BedLock AI app icon prompt
+
+Create a premium Android app icon for “BedLock AI”. A refined, minimal alarm clock silhouette is fused with a subtle robotic camera lens/eye and a small integrated lock motif, communicating smart wake-up verification and reliability. Use a deep near-black graphite background, a restrained crimson-red accent glow, cool brushed-metal highlights, and crisp geometric forms. Strong central silhouette, balanced symmetry, excellent legibility at 48x48 pixels, polished metal finish without visual clutter, modern premium consumer-tech branding, studio lighting, high contrast, rounded-square app-icon composition. No text, no letters, no watermark, no mockup, no border, no extra objects.
