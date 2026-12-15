@@ -96,10 +96,10 @@ class BedLockActivity : ComponentActivity() {
                         }
                         Button(
                             onClick = {
-                                val mean = CameraMonitorService.latestMeanLuma
-                                if (mean in 0..255) {
-                                    BedCalibrationStore.saveBaseline(this@BedLockActivity, mean)
-                                    calibrationMessage = "הכיול נשמר. ממוצע תאורה: $mean. זהו מדד שינוי תמונה בלבד."
+                                val frame = CameraMonitorService.latestLumaFrame
+                                if (frame != null && frame.size == 32 * 24) {
+                                    BedCalibrationStore.saveReferenceFrame(this@BedLockActivity, frame)
+                                    calibrationMessage = "הכיול נשמר מקומית. נשמר מדגם תמונה קטן בלבד, לא צילום."
                                 } else {
                                     calibrationMessage = "עדיין אין דגימת מצלמה. הפעל ניטור והמתן רגע."
                                 }
@@ -110,8 +110,9 @@ class BedLockActivity : ComponentActivity() {
                         ) { Text("כייל מיטה ריקה עכשיו") }
                         Text(calibrationMessage, color = Color(0xFFADB5C3), fontSize = 13.sp)
                         Text(
-                            if (CameraMonitorService.sceneChanged) "זוהה שינוי בתמונה — לא ניתן להסיק מכך שאדם במיטה."
-                            else "לא זוהה שינוי תאורה משמעותי ביחס לכיול.",
+                            if (CameraMonitorService.changedFraction == null) "יש לכייל מיטה ריקה כדי להתחיל להשוות תמונות."
+                            else if (CameraMonitorService.sceneChanged) "זוהה שינוי באזור המצולם — זה אינו זיהוי אדם."
+                            else "התמונה דומה למדגם הכיול.",
                             color = Color(0xFFFFC46B), fontSize = 13.sp
                         )
                         Button(
