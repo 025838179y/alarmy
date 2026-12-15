@@ -25,6 +25,7 @@ import java.util.concurrent.Executors
 class CameraMonitorService : LifecycleService() {
     private val analyzerExecutor = Executors.newSingleThreadExecutor()
     private var cameraProvider: ProcessCameraProvider? = null
+    private var lastSampleAtMs: Long = 0L
 
     override fun onBind(intent: Intent): IBinder? = super.onBind(intent)
 
@@ -64,15 +65,24 @@ class CameraMonitorService : LifecycleService() {
                     .build()
 
                 analysis.setAnalyzer(analyzerExecutor) { image ->
-                    // Diagnostic only: read one luminance sample, then immediately release the frame.
-                    val plane = image.planes.firstOrNull()
-                    if (plane != null) {
-                        val buffer = plane.buffer
-                        if (buffer.hasRemaining()) {
-                            lastLuma = buffer.get(buffer.position()).toInt() and 0xFF
+                    try {
+                        // Limit analysis to one frame every 1.5 seconds; always release CameraX frame.
+                        val now = android.os.SystemClock.elapsedRealtime()
+                        if (now - lastSampleAtMs >= SAMPLE_INTERVAL_MS) {
+                            lastSampleAtMs = now
+                            val plane = image.planes.firstOrNull()
+                            if (plane != null) {
+                                val sample = LumaFrameSampler.sample(
+                                    plane.buffer, plane.rowStride, plane.pixelStride,
+                                    image.width, image.height
+                                )
+                                latestLumaFrame = sample
+                                lastLuma = sample.firstOrNull()?.toInt()?.and(0xff) ?: -1
+                            }
                         }
+                    } finally {
+                        image.close()
                     }
-                    image.close()
                 }
 
                 provider.unbindAll()
@@ -125,7 +135,10 @@ class CameraMonitorService : LifecycleService() {
         const val ACTION_STOP = "com.example.alarmyplus.action.STOP_CAMERA"
         private const val CHANNEL_ID = "bedlock_camera"
         private const val NOTIFICATION_ID = 5101
+        private const val SAMPLE_INTERVAL_MS = 1_500L
 
+        @Volatile var latestLumaFrame: ByteArray? = null
+            private set
         @Volatile var lastLuma: Int = -1
             private set
     }
